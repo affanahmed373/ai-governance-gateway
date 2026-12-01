@@ -1,6 +1,6 @@
 # Guardrails
 
-Input checks that run after agent and model policy, before the (stub) model call.
+Input checks that run after agent and model policy, before the model call.
 
 ## Prompt injection
 
@@ -20,4 +20,4 @@ CI reports precision and recall of the ML score on the held-out `eval` split (`t
 
 ## PII masking
 
-Email, phone, and IBAN patterns are replaced with `[EMAIL]`, `[PHONE]`, `[IBAN]` before the stub response. The audit log stores a SHA-256 of the prompt, not the text.
+Email, phone, and IBAN patterns are replaced with `[EMAIL]`, `[PHONE]`, `[IBAN]` before the model call. OpenAI receives that masked text ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). The audit log stores a SHA-256 of the prompt, not the text.

@@ -1,8 +1,9 @@
 # Example registry. Replace with your real models and review process.
 models:
   - id: gpt-4o-mini-eu
-    provider: azure-openai
-    version: "example"
+    provider: openai
+    upstream_model: gpt-4o-mini
+    version: gpt-4o-mini
     region: westeurope
     license: commercial
     max_data_class: internal

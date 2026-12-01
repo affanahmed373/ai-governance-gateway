@@ -22,6 +22,7 @@ from app.approval import admin_token, pending_approvals
 from app.audit_store import audit_store
 from app.demo_examples import A2A_OPENAPI_EXAMPLES, AGENT_ACT_OPENAPI_EXAMPLES
 from app.guardrails import detect_prompt_injection, mask_pii
+from app.model_backend import ModelBackendError, answer_for
 from app.policy import check_model_access, load_registry
 from app.rate_limit import RateLimitMiddleware, max_prompt_chars
 from app.telemetry import record_policy_decision
@@ -212,8 +213,13 @@ def chat(req: ChatRequest) -> dict:
         raise HTTPException(status_code=400, detail="prompt_injection_detected")
     safe_prompt = mask_pii(req.prompt)
     write_audit(request_id, req, "allowed")
-    # TODO: call the real backend (Azure OpenAI / Ollama) with safe_prompt
-    return {"request_id": request_id, "response": f"[stub] would call {req.model}", "masked_prompt": safe_prompt}
+    text, backend = _complete(req.model, safe_prompt, f"[stub] would call {req.model}")
+    return {
+        "request_id": request_id,
+        "response": text,
+        "masked_prompt": safe_prompt,
+        "backend": backend,
+    }
 
 
 @app.post("/v1/agent/act")
@@ -262,15 +268,24 @@ def agent_act(
         raise HTTPException(status_code=400, detail="prompt_injection_detected")
     safe_prompt = mask_pii(req.prompt)
     write_audit(request_id, req, "allowed", rule="allowed")
-    # TODO: call the real backend (Azure OpenAI / Ollama) with safe_prompt, then the tool
+    stub = f"[stub] would call {req.model} for {req.agent_id} via {req.tool}"
+    text, backend = _complete(req.model, safe_prompt, stub)
     return {
         "request_id": request_id,
         "agent_id": req.agent_id,
         "tool": req.tool,
         "decision": "allowed",
-        "response": f"[stub] would call {req.model} for {req.agent_id} via {req.tool}",
+        "response": text,
         "masked_prompt": safe_prompt,
+        "backend": backend,
     }
+
+
+def _complete(model_id: str, masked_prompt: str, stub: str) -> tuple[str, str]:
+    try:
+        return answer_for(model_id, masked_prompt, registry, stub)
+    except ModelBackendError:
+        raise HTTPException(status_code=502, detail="model_backend_error") from None
 
 
 @app.get("/.well-known/agent-card.json")
@@ -306,7 +321,10 @@ async def a2a(request: Request) -> JSONResponse:
     except json.JSONDecodeError:
         outcome = invalid_json_response()
     else:
-        outcome = handle_a2a_request(body, agent_policy, registry)
+        try:
+            outcome = handle_a2a_request(body, agent_policy, registry)
+        except ModelBackendError:
+            raise HTTPException(status_code=502, detail="model_backend_error") from None
     audit = outcome["audit"]
     if audit is not None:
         recorded = AgentActionRequest(

@@ -46,3 +46,8 @@ Done when: a denied action produces a `policy.decision` span whose `governance.r
 Proves: classical ML next to heuristics, with measured precision/recall.
 - [x] Add an ML-based prompt-injection classifier next to the pattern rules and report precision/recall on a small labelled set.
 Done when: a paraphrase the regex misses is denied, and CI asserts precision and recall on the held-out labels ([ADR 0012](docs/adr/0012-ml-prompt-injection-classifier.md), [docs/guardrails.md](docs/guardrails.md)).
+
+## 5. Real answer on `/v1/chat` (priority: high)
+Proves: the cloth shop can get a model answer through the same policy pipeline.
+- [x] After an allow, call OpenAI `gpt-4o-mini` for registry id `gpt-4o-mini-eu` when `OPENAI_API_KEY` is set. Send the masked prompt. Keep the stub when the key is absent.
+Done when: an allowed chat returns the model text, a deny never calls OpenAI, and CI passes with no key ([ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md)).

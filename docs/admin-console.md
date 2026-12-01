@@ -73,4 +73,4 @@ Until CORS and the admin token match, the browser will show network or 401 error
 
 - Pending approvals and the audit ring live in memory on one replica. Scale-to-zero clears them.
 - There is no Entra login on the console yet; the admin token is the gate.
-- The model answer is still a stub; the console proves governance, not chat quality.
+- With no `OPENAI_API_KEY` on the API, chat and playground answers stay stubs. The console proves governance. A key on the gateway makes an allowed `/v1/chat` return the OpenAI text ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)).

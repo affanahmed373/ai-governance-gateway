@@ -6,7 +6,7 @@
 - **Gateway service**: FastAPI app that enforces policy, runs guardrails and routes to models.
 - **Model registry**: `config/approved_models.yaml` (in production: a database or registry with an approval workflow).
 - **Agent policy**: `config/agent_policy.yaml`. Approved agents, tools, purposes, peers, and step budget. Rules: [governing-rules.md](governing-rules.md). The same policy governs A2A tasks on `POST /v1/a2a`.
-- **Model backends**: Azure OpenAI (primary), optional on-prem models for restricted data.
+- **Model backends**: OpenAI chat completions for registry id `gpt-4o-mini-eu` when `OPENAI_API_KEY` is set ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). No key keeps the stub. Azure OpenAI remains the later way to pin `westeurope`. On-prem stays in the registry as `local-llama-onprem`.
 - **Observability**: structured audit logs to Log Analytics; traces and cost to Langfuse.
 - **Secrets**: Azure Key Vault, accessed via managed identity.
 
@@ -15,7 +15,7 @@
 1. Caller presents an Entra ID token. Gateway extracts identity, team and environment.
 2. Policy engine checks: model is approved, allowed in this environment, allowed for the data class, and hosted in an allowed region.
 3. Input guardrails: prompt-injection regex heuristics plus a pure-Python TF-IDF classifier ([ADR 0012](adr/0012-ml-prompt-injection-classifier.md), [guardrails.md](guardrails.md)), then PII masking.
-4. Request is routed to the backend model.
+4. An allowed request is routed to the backend. For `provider: openai` that is `api.openai.com` with the masked prompt ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). No `OPENAI_API_KEY` keeps the stub.
 5. Output guardrails: PII leakage and policy checks.
 6. Audit record is written (no raw PII; hashes and metadata). The same decision also emits an OpenTelemetry `policy.decision` span ([ADR 0011](adr/0011-opentelemetry-policy-spans.md)).
 

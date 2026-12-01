@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from app.agent_policy import check_agent_action
 from app.guardrails import detect_prompt_injection, mask_pii
+from app.model_backend import answer_for
 from app.policy import check_model_access
 from app.rate_limit import max_prompt_chars
 
@@ -238,17 +239,15 @@ def _govern(
         return _decision(req_id, request_id, prompt, fields, context_id, reason)
 
     safe_prompt = mask_pii(prompt)
+    stub = (
+        f"[stub] would call {fields['model']} for {caller_agent} "
+        f"via {fields['tool']}. {safe_prompt}"
+    )
+    text, _backend = answer_for(fields["model"], safe_prompt, registry, stub)
     artifact = {
         "artifactId": str(uuid.uuid4()),
         "name": "result",
-        "parts": [
-            {
-                "text": (
-                    f"[stub] would call {fields['model']} for {caller_agent} "
-                    f"via {fields['tool']}. {safe_prompt}"
-                )
-            }
-        ],
+        "parts": [{"text": text}],
     }
     return _decision(
         req_id,

@@ -9,6 +9,7 @@ def _demo_limits_for_tests(monkeypatch):
     monkeypatch.setenv("GATEWAY_RATE_LIMIT_PER_MINUTE", "0")
     monkeypatch.setenv("GATEWAY_MAX_PROMPT_CHARS", "4000")
     monkeypatch.setenv("OTEL_CONSOLE_EXPORTER", "0")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     limiter.reset()
     yield
     limiter.reset()
