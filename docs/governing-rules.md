@@ -11,7 +11,7 @@ Config: `config/agent_policy.yaml`. Checker: `app/agent_policy.py`.
 | Source | Obligation | Gateway behavior | Denial reason |
 |---|---|---|---|
 | Art. 5(1)(b) | Process personal data only for a specified purpose | `purpose` must be on that agent's allow-list | `purpose_not_allowed` |
-| Art. 5(1)(c), Art. 25 | Minimise personal data, by design and by default | PII is masked before the model call. Audit stores a hash, not the prompt | — |
+| Art. 5(1)(c), Art. 25 | Minimise personal data, by design and by default | PII is masked before the model call and again on the model answer. Audit stores a hash, not the prompt or the answer | — |
 | Art. 6 | Non-public processing needs a lawful basis | `data_class` other than `public` requires one of the six Art. 6(1) bases | `lawful_basis_required` |
 | Art. 9 | Special-category data needs a narrow exception | `data_class: restricted` is denied for every agent | `special_category_denied` |
 | Art. 22 | No solely automated decision with legal or similar significant effect | A tool marked `requires_human_approval` is denied unless a valid `approval_token` is presented | `human_approval_required` |

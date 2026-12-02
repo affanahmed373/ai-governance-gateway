@@ -6,7 +6,7 @@ One controlled entry point for LLM and agent access. Every call is checked again
 
 > Status: working skeleton. Policy, guardrails (regex + pure-Python TF-IDF injection classifier), A2A, signed approvals, and OpenTelemetry `policy.decision` spans run in this process. An allowed `POST /v1/chat` calls OpenAI `gpt-4o-mini` when `OPENAI_API_KEY` is set; otherwise the answer is still a stub ([ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md)). The TypeScript admin console lives in `web/` ([docs/admin-console.md](docs/admin-console.md)).
 
-History: [CHANGELOG.md](CHANGELOG.md). Latest addition: a fixed red-team list in CI ([ADR 0016](docs/adr/0016-red-team-cases-in-ci.md)).
+History: [CHANGELOG.md](CHANGELOG.md). Latest addition: model answers are masked before they leave the gateway ([ADR 0017](docs/adr/0017-mask-model-output.md)).
 
 ## Try it
 
@@ -220,6 +220,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/azure-mapping.md](doc
 - [x] Langfuse generations and per-caller cost totals beside the JSON audit log and the OpenTelemetry span. Off without Langfuse keys. `GET /v1/admin/costs` ([ADR 0015](docs/adr/0015-langfuse-beside-audit.md))
 - [x] ML prompt-injection classifier beside pattern rules, with precision/recall on a labelled set ([docs/guardrails.md](docs/guardrails.md))
 - [x] Red-team list in CI: listed injections never reach the model, and email, phone, and IBAN are masked before an allowed call ([ADR 0016](docs/adr/0016-red-team-cases-in-ci.md))
+- [x] The same email, phone, and IBAN mask runs on the model answer before chat, an agent action, or an A2A artifact returns it ([ADR 0017](docs/adr/0017-mask-model-output.md))
 - [ ] Terraform: private endpoints, Log Analytics, Defender for Cloud
 - [x] Agent/tool registration and policy enforcement (`POST /v1/agent/act`; rules in [docs/governing-rules.md](docs/governing-rules.md)). Approval tokens and a code sandbox are still open.
 - [x] A2A task governance (`POST /v1/a2a`; the cloth shop may ask its catalog agent, and the catalog agent may not read spice invoices).

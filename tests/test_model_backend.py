@@ -69,6 +69,20 @@ def test_chat_sends_masked_prompt_to_openai(monkeypatch):
     assert "buyer@example.com" not in sent
 
 
+def test_chat_masks_pii_in_the_model_answer(monkeypatch):
+    echoed = "Mail buyer@example.com, call +49 157 1234567, pay DE89370400440532013000."
+    _install(monkeypatch, _Response(200, {"choices": [{"message": {"content": echoed}}]}))
+    response = client.post("/v1/chat", json={**CHAT, "prompt": "Do you ship to Berlin?"})
+    assert response.status_code == 200
+    text = response.json()["response"]
+    assert "buyer@example.com" not in text
+    assert "+49 157 1234567" not in text
+    assert "DE89370400440532013000" not in text
+    assert "[EMAIL]" in text
+    assert "[PHONE]" in text
+    assert "[IBAN]" in text
+
+
 def test_denied_model_does_not_call_openai(monkeypatch):
     captured = _install(
         monkeypatch,

@@ -15,6 +15,7 @@ Promotion from Dev to UAT to Prod is described in [docs/architecture.md](docs/ar
 
 ### Added
 
+- Model answers are masked before they leave the gateway. An email, phone, or IBAN in a chat response, an agent action, or an A2A artifact is replaced with `[EMAIL]`, `[PHONE]`, or `[IBAN]`. See [ADR 0017](docs/adr/0017-mask-model-output.md).
 - CI red-team step `tests/test_redteam.py`. Listed prompt injections on chat, one agent action, and one A2A task are denied before any model call. An allowed prompt's email, phone, and IBAN are masked and kept out of the audit line. One ordinary shop question must still pass. See [ADR 0016](docs/adr/0016-red-team-cases-in-ci.md).
 - Per-caller token totals after a real OpenAI call, priced at the gpt-4o-mini list price and returned by `GET /v1/admin/costs`. When `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set, the same totals are posted to Langfuse without the prompt. The JSON audit line and the OpenTelemetry span stay. Stub and denied calls add nothing. See [ADR 0015](docs/adr/0015-langfuse-beside-audit.md).
 - Optional Entra access-token check. Set `GATEWAY_ENTRA_TENANT_ID` and `GATEWAY_ENTRA_AUDIENCE` and chat, agent, and A2A calls need a Bearer token with role `Gateway.Caller` or `Gateway.Admin`. The audit caller is the token identity. Admin routes accept role `Gateway.Admin`. Unset, the demo still uses the declared caller and `X-Admin-Token`. See [ADR 0014](docs/adr/0014-optional-entra-access-tokens.md).

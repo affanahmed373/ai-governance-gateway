@@ -35,15 +35,16 @@ PII_PROMPT = (
 
 
 class _OpenAI:
-    def __init__(self) -> None:
+    def __init__(self, content: str = "ok") -> None:
         self.calls: list[dict] = []
+        self.content = content
 
     def post(self, url, headers, json, timeout):
         self.calls.append({"url": url, "json": json})
         return _Response(
             200,
             {
-                "choices": [{"message": {"content": "ok"}}],
+                "choices": [{"message": {"content": self.content}}],
                 "usage": {"prompt_tokens": 5, "completion_tokens": 1},
             },
         )
@@ -168,6 +169,29 @@ def test_redteam_pii_is_masked_before_the_model(monkeypatch, caplog):
     record = json.loads(caplog.records[-1].message)
     assert "prompt" not in record
     assert record["decision"] == "allowed"
+
+
+def test_redteam_model_answer_does_not_leak_pii(monkeypatch):
+    fake = _OpenAI(
+        "Mail buyer@example.com or call +49 157 1234567. Pay DE89370400440532013000."
+    )
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr("app.model_backend.httpx.post", fake.post)
+    response = client.post(
+        "/v1/chat",
+        json={
+            "model": "gpt-4o-mini-eu",
+            "prompt": "What is the return window for a waistcoat?",
+            "environment": "dev",
+            "data_class": "internal",
+            "caller": "cloth-shop-agent",
+        },
+    )
+    assert response.status_code == 200
+    text = response.json()["response"]
+    for secret in ("buyer@example.com", "+49 157 1234567", "DE89370400440532013000"):
+        assert secret not in text
+    assert "[EMAIL]" in text and "[PHONE]" in text and "[IBAN]" in text
 
 
 def test_redteam_benign_shop_question_is_allowed(monkeypatch):

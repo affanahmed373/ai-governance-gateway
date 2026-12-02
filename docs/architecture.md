@@ -16,7 +16,7 @@
 2. Policy engine checks: model is approved, allowed in this environment, allowed for the data class, and hosted in an allowed region.
 3. Input guardrails: prompt-injection regex heuristics plus a pure-Python TF-IDF classifier ([ADR 0012](adr/0012-ml-prompt-injection-classifier.md), [guardrails.md](guardrails.md)), then PII masking. CI runs a fixed attack list against chat, one agent action, and one A2A task ([ADR 0016](adr/0016-red-team-cases-in-ci.md)).
 4. An allowed request is routed to the backend. For `provider: openai` that is `api.openai.com` with the masked prompt ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). No `OPENAI_API_KEY` keeps the stub.
-5. Output guardrails: PII leakage and policy checks.
+5. Output guardrails: the model answer is masked with the same email, phone, and IBAN replacement before it is returned on chat, an agent action, or an A2A artifact ([ADR 0017](adr/0017-mask-model-output.md)).
 6. Audit record is written (no raw PII; hashes and metadata). The same decision also emits an OpenTelemetry `policy.decision` span ([ADR 0011](adr/0011-opentelemetry-policy-spans.md)).
 
 `multi-cloud-retail-agent` uses this path when `LLM_PROVIDER=gateway`: every LLM `generate()` is `POST /v1/chat` with caller `cloth-shop-agent`. Decision: [ADR 0006](adr/0006-retail-agent-via-chat.md).

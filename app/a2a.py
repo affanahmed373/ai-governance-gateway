@@ -256,7 +256,7 @@ def _govern(
     artifact = {
         "artifactId": str(uuid.uuid4()),
         "name": "result",
-        "parts": [{"text": result.text}],
+        "parts": [{"text": mask_pii(result.text)}],
     }
     return _decision(
         req_id,

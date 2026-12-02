@@ -70,3 +70,10 @@ Proves: injection and data-leakage cases fail the build when the gate regresses.
 - [x] Mask email, phone, and IBAN on an allowed chat. Keep those values out of the audit line.
 - [x] Run `tests/test_redteam.py` as its own CI step. One ordinary shop question must still be allowed.
 Done when: CI fails if a listed attack is allowed or if raw personal data reaches the model ([ADR 0016](docs/adr/0016-red-team-cases-in-ci.md)).
+
+## 9. Mask the model answer (priority: medium)
+Proves: personal data echoed by the model does not leave the gateway.
+- [x] Replace email, phone, and IBAN in the text returned by `POST /v1/chat` and `POST /v1/agent/act`.
+- [x] Apply the same replacement to an allowed A2A artifact.
+- [x] Fail CI if a mocked completion that contains those values is returned in the clear.
+Done when: the caller sees `[EMAIL]`, `[PHONE]`, and `[IBAN]` instead of the raw values ([ADR 0017](docs/adr/0017-mask-model-output.md)).

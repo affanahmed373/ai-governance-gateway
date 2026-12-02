@@ -328,7 +328,7 @@ def _complete(
             prompt_tokens=result.prompt_tokens,
             completion_tokens=result.completion_tokens,
         )
-    return result.text, result.backend
+    return mask_pii(result.text), result.backend
 
 
 @app.get("/.well-known/agent-card.json")

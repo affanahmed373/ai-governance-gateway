@@ -142,6 +142,26 @@ def test_a2a_human_approval_allows_task():
     assert task["metadata"]["rule"] == "allowed"
 
 
+def test_a2a_masks_pii_in_the_model_answer(monkeypatch):
+    class _Response:
+        status_code = 200
+
+        def json(self):
+            return {
+                "choices": [
+                    {"message": {"content": "Contact buyer@example.com about the waistcoat."}}
+                ],
+                "usage": {"prompt_tokens": 3, "completion_tokens": 2},
+            }
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr("app.model_backend.httpx.post", lambda *args, **kwargs: _Response())
+    task = task_of(send_message(governance(), text="Draft a caption for the green waistcoat."))
+    text = task["artifacts"][0]["parts"][0]["text"]
+    assert "buyer@example.com" not in text
+    assert "[EMAIL]" in text
+
+
 def test_a2a_prompt_injection_rejects_task():
     task = task_of(
         send_message(

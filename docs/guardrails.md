@@ -20,4 +20,4 @@ CI reports precision and recall of the ML score on the held-out `eval` split (`t
 
 ## PII masking
 
-Email, phone, and IBAN patterns are replaced with `[EMAIL]`, `[PHONE]`, `[IBAN]` before the model call. OpenAI receives that masked text ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). The audit log stores a SHA-256 of the prompt, not the text.
+Email, phone, and IBAN patterns are replaced with `[EMAIL]`, `[PHONE]`, `[IBAN]` before the model call. OpenAI receives that masked text ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). The same replacement runs on the model answer before chat, an agent action, or an A2A artifact returns it ([ADR 0017](adr/0017-mask-model-output.md)). The audit log stores a SHA-256 of the prompt, not the text or the answer.

@@ -16,7 +16,7 @@ A spice price check arrives at `POST /v1/agent/act`. A cloth-shop agent asking t
 | 4 | Is this model approved for this environment and data class? | `app/policy.py` reads `config/approved_models.yaml` |
 | 5 | Does the text look like a prompt injection (regex + ML)? Mask email, phone, and IBAN | `app/guardrails.py`, `app/injection_classifier.py` |
 | 6 | Record the decision and a hash of the text. Do not record the text | `write_audit` in `app/main.py` |
-| 7 | Return allow or deny. An allow with `OPENAI_API_KEY` calls OpenAI using the masked prompt; otherwise the response is still the stub | `app/model_backend.py`, called from `app/main.py` and `app/a2a.py` |
+| 7 | Return allow or deny. An allow with `OPENAI_API_KEY` calls OpenAI using the masked prompt; otherwise the response is still the stub. The answer is masked again before it is returned | `app/model_backend.py`, `app/guardrails.py`, called from `app/main.py` and `app/a2a.py` |
 
 An A2A denial is HTTP 200 with task state `TASK_STATE_REJECTED` and the rule id. A direct agent denial is HTTP 403 with the same rule id.
 
@@ -40,7 +40,7 @@ The two shop stories in the README use this path. `cloth-shop-agent` may call `c
 | `app/model_backend.py` | OpenAI call after an allow. No key returns the stub. Denies never get here. |
 | `app/cost.py` | Token totals by caller after a real OpenAI call. `GET /v1/admin/costs`. |
 | `app/langfuse.py` | Posts those totals when Langfuse keys are set. Omits the prompt. |
-| `app/guardrails.py` | Prompt-injection patterns (OR ML) and PII masking. |
+| `app/guardrails.py` | Prompt-injection patterns (OR ML) and PII masking on the prompt and on the model answer. |
 | `app/injection_classifier.py` | Pure-Python TF-IDF + logistic regression fitted from labelled YAML. |
 | `docs/guardrails.md` | How the injection gates and env knobs work. |
 | `docs/adr/0012-ml-prompt-injection-classifier.md` | Why pure-Python classical ML beside regex, not a transformer or sklearn. |
@@ -65,7 +65,7 @@ Change the YAML to change who is allowed. Change the Python only when the check 
 | `tests/test_a2a.py` | Agent cards, the cloth-shop allow, the spice-invoice deny, and the A2A audit line. |
 | `tests/test_policy.py` | Model allow and deny. |
 | `tests/test_guardrails.py` | Injection detection (patterns + ML), precision/recall, PII masking. |
-| `tests/test_redteam.py` | Fixed CI attack list: listed injections never reach the model, and email, phone, and IBAN are masked. |
+| `tests/test_redteam.py` | Fixed CI attack list: listed injections never reach the model, and email, phone, and IBAN are masked on the way in and on the way out. |
 | `tests/test_audit.py` | A denied chat is logged without the raw prompt. |
 | `tests/test_approval.py` | Deny → enqueue → approve token → retry allow; admin auth. |
 | `.github/workflows/ci.yml` | Python: ruff + pytest. Web: typecheck, Vitest, Playwright. Image publish on `main`. |
