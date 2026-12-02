@@ -15,5 +15,5 @@ The retail agent adds an `LLM_PROVIDER=gateway` provider that posts every `gener
 
 + Shop traffic and governance stay in separate repos.
 + Recruiters can start the gateway, set `LLM_PROVIDER=gateway`, and see an audit line.
-- The chat backend is OpenAI when `OPENAI_API_KEY` is set, and the stub otherwise ([ADR 0013](0013-openai-behind-allowed-chat.md)). Azure OpenAI is still the later residency path.
+- The chat backend is OpenAI when `OPENAI_API_KEY` is set, and the stub otherwise ([ADR 0013](0013-openai-behind-allowed-chat.md)). Azure OpenAI is used instead when its key is set and the region matches ([ADR 0018](0018-azure-openai-region-pin.md)).
 - Agent-tool checks stay on `/v1/agent/act` and `/v1/a2a`; chat is model governance only.

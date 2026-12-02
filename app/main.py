@@ -24,7 +24,7 @@ from app.cost import cost_store, note_model_call
 from app.demo_examples import A2A_OPENAPI_EXAMPLES, AGENT_ACT_OPENAPI_EXAMPLES
 from app.entra import caller_from_request, require_admin_role
 from app.guardrails import detect_prompt_injection, mask_pii
-from app.model_backend import ModelBackendError, answer_for
+from app.model_backend import ModelBackendError, answer_for, is_billable
 from app.policy import check_model_access, load_registry
 from app.rate_limit import RateLimitMiddleware, max_prompt_chars
 from app.telemetry import record_policy_decision
@@ -320,7 +320,7 @@ def _complete(
         result = answer_for(model_id, masked_prompt, registry, stub)
     except ModelBackendError:
         raise HTTPException(status_code=502, detail="model_backend_error") from None
-    if result.backend == "openai":
+    if is_billable(result.backend):
         note_model_call(
             request_id=request_id,
             team=team,

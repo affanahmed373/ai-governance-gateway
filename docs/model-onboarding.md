@@ -15,7 +15,7 @@
 
 - [ ] Provider and model version documented
 - [ ] License allows intended use
-- [ ] Region and hosting meet data-residency needs
+- [ ] Region and hosting meet data-residency needs. For Azure OpenAI, the resource region is `AZURE_OPENAI_REGION` and must match the registry region (`westeurope` for `gpt-4o-mini-eu`)
 - [ ] Max data class defined
 - [ ] Evaluation results attached
 - [ ] Safety/red-team results attached

@@ -21,5 +21,5 @@ Azure OpenAI would pin the call to `westeurope`. That is still the residency pat
 
 + `LLM_PROVIDER=gateway` can return a real shop answer using a provider that repo already runs.
 + Denies, the public demo, and CI do not spend model tokens.
-- `api.openai.com` does not pin the registry region `westeurope`. Agent region checks still read that label. Azure OpenAI remains the way to make the region true.
+- `api.openai.com` does not pin the registry region `westeurope`. Agent region checks still read that label. Azure OpenAI makes the region true when its key is set ([ADR 0018](0018-azure-openai-region-pin.md)).
 - A key on the Container App would bill OpenAI for allowed demo traffic. Leave it unset on the public demo.

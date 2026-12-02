@@ -16,7 +16,7 @@ A spice price check arrives at `POST /v1/agent/act`. A cloth-shop agent asking t
 | 4 | Is this model approved for this environment and data class? | `app/policy.py` reads `config/approved_models.yaml` |
 | 5 | Does the text look like a prompt injection (regex + ML)? Mask email, phone, and IBAN | `app/guardrails.py`, `app/injection_classifier.py` |
 | 6 | Record the decision and a hash of the text. Do not record the text | `write_audit` in `app/main.py` |
-| 7 | Return allow or deny. An allow with `OPENAI_API_KEY` calls OpenAI using the masked prompt; otherwise the response is still the stub. The answer is masked again before it is returned | `app/model_backend.py`, `app/guardrails.py`, called from `app/main.py` and `app/a2a.py` |
+| 7 | Return allow or deny. An allow calls Azure OpenAI when that key is set and the region matches; otherwise `OPENAI_API_KEY` calls public OpenAI; otherwise the response is still the stub. The answer is masked again before it is returned | `app/model_backend.py`, `app/guardrails.py`, called from `app/main.py` and `app/a2a.py` |
 
 An A2A denial is HTTP 200 with task state `TASK_STATE_REJECTED` and the rule id. A direct agent denial is HTTP 403 with the same rule id.
 

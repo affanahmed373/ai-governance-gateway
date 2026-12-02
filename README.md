@@ -4,9 +4,9 @@
 
 One controlled entry point for LLM and agent access. Every call is checked against an approved-model list and, for agents, against rules drawn from the GDPR, the EU AI Act, and the OWASP Agentic Top 10 2026. The audit log stores a hash of the prompt, not the prompt.
 
-> Status: working skeleton. Policy, guardrails (regex + pure-Python TF-IDF injection classifier), A2A, signed approvals, and OpenTelemetry `policy.decision` spans run in this process. An allowed `POST /v1/chat` calls OpenAI `gpt-4o-mini` when `OPENAI_API_KEY` is set; otherwise the answer is still a stub ([ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md)). The TypeScript admin console lives in `web/` ([docs/admin-console.md](docs/admin-console.md)).
+> Status: working skeleton. Policy, guardrails (regex + pure-Python TF-IDF injection classifier), A2A, signed approvals, and OpenTelemetry `policy.decision` spans run in this process. An allowed `POST /v1/chat` calls Azure OpenAI when `AZURE_OPENAI_API_KEY` is set and the region matches ([ADR 0018](docs/adr/0018-azure-openai-region-pin.md)), otherwise OpenAI `gpt-4o-mini` when `OPENAI_API_KEY` is set, and otherwise the answer is still a stub ([ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md)). The TypeScript admin console lives in `web/` ([docs/admin-console.md](docs/admin-console.md)).
 
-History: [CHANGELOG.md](CHANGELOG.md). Latest addition: model answers are masked before they leave the gateway ([ADR 0017](docs/adr/0017-mask-model-output.md)).
+History: [CHANGELOG.md](CHANGELOG.md). Latest addition: Azure OpenAI pins `gpt-4o-mini-eu` to its registry region when that key is set ([ADR 0018](docs/adr/0018-azure-openai-region-pin.md)).
 
 ## Try it
 
@@ -105,7 +105,7 @@ The shops themselves stay in their own repos. This gateway only decides whether 
 
 ### Cloth-shop chat audit log
 
-When the retail agent uses `LLM_PROVIDER=gateway`, each answer is `POST /v1/chat`. The gateway writes one JSON audit line. The prompt is hashed; the email is masked before the model call, not stored. With `OPENAI_API_KEY` set, `response` is the OpenAI text for `gpt-4o-mini`. With no key, `response` is `[stub] would call gpt-4o-mini-eu` and `backend` is `stub`.
+When the retail agent uses `LLM_PROVIDER=gateway`, each answer is `POST /v1/chat`. The gateway writes one JSON audit line. The prompt is hashed; the email is masked before the model call, not stored. With `AZURE_OPENAI_API_KEY` set and `AZURE_OPENAI_REGION=westeurope`, `backend` is `azure-openai`. With only `OPENAI_API_KEY` set, `response` is the public OpenAI text for `gpt-4o-mini`. With neither key, `response` is `[stub] would call gpt-4o-mini-eu` and `backend` is `stub`.
 
 ```bash
 curl -s http://127.0.0.1:8000/v1/chat -H "Content-Type: application/json" -d "{
@@ -213,7 +213,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/azure-mapping.md](doc
 ## Roadmap
 
 - [x] Next.js (TypeScript) admin console in `web/`: approval queue with verified tokens, audit viewer, playground (Vercel deploy still open; see [docs/admin-console.md](docs/admin-console.md))
-- [ ] Real Azure OpenAI client behind the router (region-pinned `westeurope`; the live shop path is OpenAI, [ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md))
+- [x] Azure OpenAI behind the same registry id when `AZURE_OPENAI_API_KEY` is set and `AZURE_OPENAI_REGION` matches `westeurope`. Public OpenAI remains the path when only `OPENAI_API_KEY` is set ([ADR 0018](docs/adr/0018-azure-openai-region-pin.md))
 - [x] OpenAI `gpt-4o-mini` behind an allowed `POST /v1/chat` when `OPENAI_API_KEY` is set; stub when it is not
 - [x] Entra ID access-token check (RS256) and app roles `Gateway.Caller` / `Gateway.Admin`, off unless tenant and audience are set ([ADR 0014](docs/adr/0014-optional-entra-access-tokens.md))
 - [x] OpenTelemetry `policy.decision` spans with rule id (JSON audit kept; [docs/opentelemetry.md](docs/opentelemetry.md))

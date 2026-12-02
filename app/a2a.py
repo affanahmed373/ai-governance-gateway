@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from app.agent_policy import check_agent_action
 from app.cost import note_model_call
 from app.guardrails import detect_prompt_injection, mask_pii
-from app.model_backend import answer_for
+from app.model_backend import answer_for, is_billable
 from app.policy import check_model_access
 from app.rate_limit import max_prompt_chars
 
@@ -245,7 +245,7 @@ def _govern(
         f"via {fields['tool']}. {safe_prompt}"
     )
     result = answer_for(fields["model"], safe_prompt, registry, stub)
-    if result.backend == "openai":
+    if is_billable(result.backend):
         note_model_call(
             request_id=request_id,
             team=fields["caller"],

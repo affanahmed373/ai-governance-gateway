@@ -17,7 +17,7 @@ Config: `config/agent_policy.yaml`. Checker: `app/agent_policy.py`.
 | Art. 22 | No solely automated decision with legal or similar significant effect | A tool marked `requires_human_approval` is denied unless a valid `approval_token` is presented | `human_approval_required` |
 | Art. 30, Art. 5(2) | Keep a record of processing | Each action writes an audit record: caller, agent, tool, purpose, decision, prompt hash | — |
 | Art. 32 | Secure the processing | Same platform controls as the chat path (identity, secrets, network). Not enforced in this process | — |
-| Art. 44 | Personal data stays in an adequate transfer path | Non-public data may only go to a model in `westeurope`, `northeurope`, or `on-prem` | `region_not_allowed` |
+| Art. 44 | Personal data stays in an adequate transfer path | Non-public data may only go to a model in `westeurope`, `northeurope`, or `on-prem`. An Azure OpenAI call also requires `AZURE_OPENAI_REGION` to match that registry region | `region_not_allowed`; HTTP 502 `model_backend_error` when the Azure region does not match |
 
 The declared lawful bases are `consent`, `contract`, `legal_obligation`, `vital_interests`, `public_task`, and `legitimate_interests`.
 

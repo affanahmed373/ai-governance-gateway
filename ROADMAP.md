@@ -77,3 +77,10 @@ Proves: personal data echoed by the model does not leave the gateway.
 - [x] Apply the same replacement to an allowed A2A artifact.
 - [x] Fail CI if a mocked completion that contains those values is returned in the clear.
 Done when: the caller sees `[EMAIL]`, `[PHONE]`, and `[IBAN]` instead of the raw values ([ADR 0017](docs/adr/0017-mask-model-output.md)).
+
+## 10. Azure OpenAI region pin (priority: medium)
+Proves: the `westeurope` label can be a real Azure deployment, without taking the public OpenAI path away from the shop.
+- [x] When `AZURE_OPENAI_API_KEY` is set, send an allowed `gpt-4o-mini-eu` call to the Azure deployment.
+- [x] Require `AZURE_OPENAI_REGION` to match the registry region. A mismatch calls neither Azure nor public OpenAI.
+- [x] Leave the Azure variables unset and keep the stub, or use `OPENAI_API_KEY` alone for the shop path.
+Done when: a matching region returns `backend: azure-openai`, and `eastus` is HTTP 502 with no upstream call ([ADR 0018](docs/adr/0018-azure-openai-region-pin.md)).

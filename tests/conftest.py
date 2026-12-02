@@ -11,6 +11,19 @@ def _demo_limits_for_tests(monkeypatch):
     monkeypatch.setenv("OTEL_CONSOLE_EXPORTER", "0")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     for name in (
+        "AZURE_OPENAI_API_KEY",
+        "AZURE_OPENAI_ENDPOINT",
+        "AZURE_OPENAI_DEPLOYMENT",
+        "AZURE_OPENAI_REGION",
+        "AZURE_OPENAI_API_VERSION",
+        "azure-openai-api-key",
+        "azure-openai-endpoint",
+        "azure-openai-deployment",
+        "azure-openai-region",
+        "azure-openai-api-version",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    for name in (
         "GATEWAY_ENTRA_TENANT_ID",
         "GATEWAY_ENTRA_AUDIENCE",
         "GATEWAY_ENTRA_JWK",
