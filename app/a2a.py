@@ -7,6 +7,7 @@ from app.guardrails import detect_prompt_injection, mask_pii
 from app.model_backend import answer_for, is_billable
 from app.policy import check_model_access
 from app.rate_limit import max_prompt_chars
+from app.sandbox import SandboxRejected, run_arithmetic
 
 PROTOCOL_VERSION = "1.0"
 EXTENSION_URI = "https://github.com/affanahmed373/ai-governance-gateway/a2a/governance/v1"
@@ -228,6 +229,7 @@ def _govern(
         model_region,
         policy,
         approval_token=fields.get("approval_token"),
+        prompt=prompt,
     )
     if allowed:
         allowed, reason = check_model_access(
@@ -240,6 +242,26 @@ def _govern(
         return _decision(req_id, request_id, prompt, fields, context_id, reason)
 
     safe_prompt = mask_pii(prompt)
+    tool = policy["tools"].get(fields["tool"]) or {}
+    if tool.get("allows_code_execution"):
+        try:
+            text = run_arithmetic(prompt)
+        except SandboxRejected:
+            return _decision(req_id, request_id, prompt, fields, context_id, "code_execution_denied")
+        artifact = {
+            "artifactId": str(uuid.uuid4()),
+            "name": "result",
+            "parts": [{"text": text}],
+        }
+        return _decision(
+            req_id,
+            request_id,
+            prompt,
+            fields,
+            context_id,
+            "allowed",
+            artifact=artifact,
+        )
     stub = (
         f"[stub] would call {fields['model']} for {caller_agent} "
         f"via {fields['tool']}. {safe_prompt}"

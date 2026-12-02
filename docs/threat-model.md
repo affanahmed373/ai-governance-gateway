@@ -17,7 +17,7 @@ Client -> gateway; gateway -> model provider; gateway -> data connectors (RAG st
 | Unapproved model use | Team calls an unvetted model or an unapproved agent | Gateway allow-list; deny by default | ASI04, ASI10 |
 | Credential theft | API keys in code or logs; agent acts as anonymous | When Entra is on, caller comes from the access token. Otherwise a named caller is required. Secrets stay in env, not in the repo | ASI03 |
 | Excessive agent permissions | Agent deletes data via a tool | Tool registration, least privilege, signed approval token from the admin queue | ASI02, ASI09 |
-| Unexpected code execution | Agent runs attacker-supplied code through a tool | Code-execution tools denied until a sandbox exists | ASI05 |
+| Unexpected code execution | Agent runs attacker-supplied code through a tool | `run_code` evaluates only arithmetic. Other syntax is denied. A signed approval token is still required ([ADR 0019](adr/0019-arithmetic-code-sandbox.md)) | ASI05 |
 | Untrusted agent message | A spoofed peer tells the agent to act, including over A2A | Target agent must be an allowed peer | ASI07 |
 | Cascading agent actions | One bad step fans out across a long tool loop | Per-agent step budget | ASI08 |
 | Cost abuse | Runaway token usage or open-demo scraping | Per-client rate limit, prompt size cap, max 1 replica, HTTP concurrency 10, scale to zero, destroy scripts | — |

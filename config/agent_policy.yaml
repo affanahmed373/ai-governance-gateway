@@ -24,7 +24,7 @@ allowed_regions:
 
 agents:
   # Spice shop invoices (spice-shop-invoice-agent): compare supplier prices.
-  # Invoices stay in this shop. run_code stays so the code-execution deny still fires.
+  # Invoices stay in this shop. run_code is arithmetic-only after an approval token.
   - id: spice-invoice-agent
     status: approved
     purposes: [supplier_price_check]

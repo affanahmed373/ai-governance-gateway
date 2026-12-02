@@ -31,7 +31,7 @@ The TypeScript admin console in `web/` calls the same API (approvals, audit, exp
 
 1. Agent is registered and approved for this environment.
 2. Purpose is allowed and not prohibited. Non-public data has a declared lawful basis and an allowed model region. `restricted` data is denied.
-3. Caller is named. The tool is allow-listed. Code execution is denied. High-impact tools need a signed `approval_token` ([ADR 0010](adr/0010-signed-approval-tokens.md)). The step is inside the budget. A target agent must be an allowed peer.
+3. Caller is named. The tool is allow-listed. Code execution is denied unless the prompt is arithmetic the sandbox can run ([ADR 0019](adr/0019-arithmetic-code-sandbox.md)). High-impact tools need a signed `approval_token` ([ADR 0010](adr/0010-signed-approval-tokens.md)). The step is inside the budget. A target agent must be an allowed peer.
 4. Model policy and input guardrails run.
 5. The response names the agent and the decision. The audit record adds agent, tool, purpose, and rule, and still stores a prompt hash.
 

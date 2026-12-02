@@ -12,10 +12,10 @@ How each platform capability maps to Azure services. This is a design reference;
 | Gateway runtime | Azure Container Apps | Autoscale, revisions for safe rollout |
 | Image registry | Azure Container Registry | Scan images, restrict pull via managed identity |
 | API front door | Azure API Management | Auth, quotas, rate limits, usage per product/team |
-| Network isolation | VNet + Private Endpoints | Keep model, storage and Key Vault off the public internet |
+| Network isolation | VNet + Private Endpoints | Enterprise stack: Key Vault and the registry. The public demo stays on a public ingress ([ADR 0020](adr/0020-private-enterprise-stack.md)) |
 | Storage | Azure Blob Storage | Documents/artifacts; encryption and lifecycle rules |
-| Logging and audit | Azure Monitor + Log Analytics | Retention, immutable export for audit |
-| Security posture | Microsoft Defender for Cloud | Recommendations and alerts |
+| Logging and audit | Azure Monitor + Log Analytics | Enterprise workspace retains 90 days. The public demo has its own 30-day workspace |
+| Security posture | Microsoft Defender for Cloud | Plans for Key Vault and Container Registry are in the enterprise stack and off unless `enable_defender` is true |
 | Policy enforcement | Azure Policy | Region restrictions, required tags, deny public access |
 | Data governance | Microsoft Purview | Classification and lineage |
 | IaC | Terraform | Reviewed via PR; state in a secured backend |

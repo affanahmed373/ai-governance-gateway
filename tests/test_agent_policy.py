@@ -90,8 +90,60 @@ def test_tool_not_registered():
 
 
 def test_code_execution_denied():
-    ok, reason = decide(tool_id="run_code", human_approved=True)
+    ok, reason = decide(tool_id="run_code", human_approved=True, prompt="__import__('os')")
     assert not ok and reason == "code_execution_denied"
+
+
+def test_arithmetic_sandbox_needs_a_token_then_allows():
+    from app.approval import issue_approval_token
+
+    ok, reason = decide(tool_id="run_code", prompt="2 + 2")
+    assert not ok and reason == "human_approval_required"
+    token = issue_approval_token(
+        agent_id="spice-invoice-agent",
+        tool="run_code",
+        purpose="supplier_price_check",
+        caller="team-a",
+    )["token"]
+    ok, reason = decide(tool_id="run_code", prompt="2 + 2", approval_token=token)
+    assert ok and reason == "allowed"
+    ok, reason = decide(tool_id="run_code", prompt="__import__('os')", approval_token=token)
+    assert not ok and reason == "code_execution_denied"
+
+
+def test_run_code_arithmetic_does_not_call_the_model(monkeypatch):
+    from app.approval import issue_approval_token
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("model called")
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr("app.model_backend.httpx.post", boom)
+    token = issue_approval_token(
+        agent_id="spice-invoice-agent",
+        tool="run_code",
+        purpose="supplier_price_check",
+        caller="team-a",
+    )["token"]
+    response = client.post(
+        "/v1/agent/act",
+        json={
+            "agent_id": "spice-invoice-agent",
+            "tool": "run_code",
+            "model": "gpt-4o-mini-eu",
+            "prompt": "(2 + 2) * 3",
+            "purpose": "supplier_price_check",
+            "lawful_basis": "contract",
+            "environment": "prod",
+            "data_class": "internal",
+            "caller": "team-a",
+            "approval_token": token,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["backend"] == "sandbox"
+    assert body["response"] == "12"
 
 
 def test_human_approval_required():

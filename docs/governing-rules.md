@@ -43,7 +43,7 @@ Source: [OWASP Top 10 for Agentic Applications for 2026](https://genai.owasp.org
 | ASI02 | Tool misuse | The tool must be on that agent's allow-list | `tool_not_allowed` |
 | ASI03 | Identity and privilege abuse | `caller` must be present and must not be `anonymous`. When Entra is on, that name comes from the access token, not the JSON body | `caller_required`; HTTP 401 `entra_token_required` / `entra_token_invalid`; HTTP 403 `role_not_allowed` |
 | ASI04 | Agentic supply chain | Agent and tool must be registered. Agent `status` must be `approved` | `agent_not_registered`, `agent_not_approved`, `tool_not_registered` |
-| ASI05 | Unexpected code execution | A tool with `allows_code_execution` is denied even if it is on the allow-list. There is no sandbox here | `code_execution_denied` |
+| ASI05 | Unexpected code execution | A tool with `allows_code_execution` runs only when the prompt is arithmetic the sandbox accepts. Names, calls, and other syntax stay denied. The tool still needs a signed `approval_token` | `code_execution_denied` |
 | ASI06 | Memory and context poisoning | `write_memory` requires human approval. Raw prompt text is not written to the audit log | `human_approval_required` |
 | ASI07 | Insecure inter-agent communication | `target_agent`, when set, must be an allowed peer | `target_agent_not_allowed` |
 | ASI08 | Cascading failures | `step` must be from 1 through the agent's `max_steps` | `step_budget_exceeded` |
@@ -57,7 +57,7 @@ When `GATEWAY_ENTRA_TENANT_ID` and `GATEWAY_ENTRA_AUDIENCE` are set, the gateway
 1. Agent is registered and approved, and the environment is allowed.
 2. Purpose is not prohibited, then it is on the agent allow-list.
 3. Data class is known. Non-public data has a lawful basis. `restricted` is denied. The class is within the agent's maximum.
-4. Caller is named. Tool is allow-listed and registered. Code execution is denied. High-impact tools need approval.
+4. Caller is named. Tool is allow-listed and registered. Code execution is denied unless the prompt is sandbox arithmetic. High-impact tools need approval.
 5. Step is inside the budget. A target agent is an allowed peer. Non-public data uses an allowed model region.
 6. The existing model policy, prompt-injection check (regex + ML), and PII mask then run.
 

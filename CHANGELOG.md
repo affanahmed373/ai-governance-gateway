@@ -15,6 +15,8 @@ Promotion from Dev to UAT to Prod is described in [docs/architecture.md](docs/ar
 
 ### Added
 
+- `run_code` evaluates one arithmetic expression after a signed approval token and does not call the model. Imports, calls, and other syntax stay denied. See [ADR 0019](docs/adr/0019-arithmetic-code-sandbox.md).
+- Enterprise Terraform defines private endpoints for Key Vault and the container registry, keeps the Log Analytics workspace, and includes Defender for Cloud plans that stay off unless `enable_defender` is true. The public demo stack is unchanged. See [ADR 0020](docs/adr/0020-private-enterprise-stack.md).
 - Azure OpenAI for registry id `gpt-4o-mini-eu` when `AZURE_OPENAI_API_KEY` is set. The call is sent only if `AZURE_OPENAI_REGION` matches the registry region (`westeurope`). A mismatch is HTTP 502 and does not fall through to public OpenAI. With the Azure key unset, `OPENAI_API_KEY` is unchanged and no key still returns the stub. See [ADR 0018](docs/adr/0018-azure-openai-region-pin.md).
 - Model answers are masked before they leave the gateway. An email, phone, or IBAN in a chat response, an agent action, or an A2A artifact is replaced with `[EMAIL]`, `[PHONE]`, or `[IBAN]`. See [ADR 0017](docs/adr/0017-mask-model-output.md).
 - CI red-team step `tests/test_redteam.py`. Listed prompt injections on chat, one agent action, and one A2A task are denied before any model call. An allowed prompt's email, phone, and IBAN are masked and kept out of the audit line. One ordinary shop question must still pass. See [ADR 0016](docs/adr/0016-red-team-cases-in-ci.md).

@@ -6,7 +6,7 @@ One controlled entry point for LLM and agent access. Every call is checked again
 
 > Status: working skeleton. Policy, guardrails (regex + pure-Python TF-IDF injection classifier), A2A, signed approvals, and OpenTelemetry `policy.decision` spans run in this process. An allowed `POST /v1/chat` calls Azure OpenAI when `AZURE_OPENAI_API_KEY` is set and the region matches ([ADR 0018](docs/adr/0018-azure-openai-region-pin.md)), otherwise OpenAI `gpt-4o-mini` when `OPENAI_API_KEY` is set, and otherwise the answer is still a stub ([ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md)). The TypeScript admin console lives in `web/` ([docs/admin-console.md](docs/admin-console.md)).
 
-History: [CHANGELOG.md](CHANGELOG.md). Latest addition: Azure OpenAI pins `gpt-4o-mini-eu` to its registry region when that key is set ([ADR 0018](docs/adr/0018-azure-openai-region-pin.md)).
+History: [CHANGELOG.md](CHANGELOG.md). Latest addition: `run_code` is an arithmetic sandbox, and the enterprise Terraform stack adds private endpoints with Defender left off ([ADR 0019](docs/adr/0019-arithmetic-code-sandbox.md), [ADR 0020](docs/adr/0020-private-enterprise-stack.md)).
 
 ## Try it
 
@@ -212,7 +212,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/azure-mapping.md](doc
 
 ## Roadmap
 
-- [x] Next.js (TypeScript) admin console in `web/`: approval queue with verified tokens, audit viewer, playground (Vercel deploy still open; see [docs/admin-console.md](docs/admin-console.md))
+- [x] Next.js (TypeScript) admin console in `web/`, deployed at https://ai-governance-gateway-psi.vercel.app ([docs/admin-console.md](docs/admin-console.md))
 - [x] Azure OpenAI behind the same registry id when `AZURE_OPENAI_API_KEY` is set and `AZURE_OPENAI_REGION` matches `westeurope`. Public OpenAI remains the path when only `OPENAI_API_KEY` is set ([ADR 0018](docs/adr/0018-azure-openai-region-pin.md))
 - [x] OpenAI `gpt-4o-mini` behind an allowed `POST /v1/chat` when `OPENAI_API_KEY` is set; stub when it is not
 - [x] Entra ID access-token check (RS256) and app roles `Gateway.Caller` / `Gateway.Admin`, off unless tenant and audience are set ([ADR 0014](docs/adr/0014-optional-entra-access-tokens.md))
@@ -221,8 +221,8 @@ See [docs/architecture.md](docs/architecture.md) and [docs/azure-mapping.md](doc
 - [x] ML prompt-injection classifier beside pattern rules, with precision/recall on a labelled set ([docs/guardrails.md](docs/guardrails.md))
 - [x] Red-team list in CI: listed injections never reach the model, and email, phone, and IBAN are masked before an allowed call ([ADR 0016](docs/adr/0016-red-team-cases-in-ci.md))
 - [x] The same email, phone, and IBAN mask runs on the model answer before chat, an agent action, or an A2A artifact returns it ([ADR 0017](docs/adr/0017-mask-model-output.md))
-- [ ] Terraform: private endpoints, Log Analytics, Defender for Cloud
-- [x] Agent/tool registration and policy enforcement (`POST /v1/agent/act`; rules in [docs/governing-rules.md](docs/governing-rules.md)). Approval tokens and a code sandbox are still open.
+- [x] Enterprise Terraform: private endpoints for Key Vault and the registry, Log Analytics, Defender plans off unless `enable_defender` is true. The public demo stays public ([ADR 0020](docs/adr/0020-private-enterprise-stack.md))
+- [x] Agent/tool registration and policy enforcement (`POST /v1/agent/act`; rules in [docs/governing-rules.md](docs/governing-rules.md)). `run_code` is arithmetic-only after a signed approval token ([ADR 0019](docs/adr/0019-arithmetic-code-sandbox.md)).
 - [x] A2A task governance (`POST /v1/a2a`; the cloth shop may ask its catalog agent, and the catalog agent may not read spice invoices).
 - [x] Cloth-shop LLM calls through `POST /v1/chat` (`multi-cloud-retail-agent` with `LLM_PROVIDER=gateway`; audit log in the showcase above).
 - [x] Live demo path: `Dockerfile` on 7860, `/docs` allow/deny examples, Try it + denied screenshot. Hosted on Azure Container Apps with rate limits; destroy via `scripts/destroy-azure-demo.*` ([docs/azure-demo.md](docs/azure-demo.md)).

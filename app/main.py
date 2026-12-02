@@ -27,6 +27,7 @@ from app.guardrails import detect_prompt_injection, mask_pii
 from app.model_backend import ModelBackendError, answer_for, is_billable
 from app.policy import check_model_access, load_registry
 from app.rate_limit import RateLimitMiddleware, max_prompt_chars
+from app.sandbox import SandboxRejected, run_arithmetic
 from app.telemetry import record_policy_decision
 
 app = FastAPI(
@@ -125,6 +126,7 @@ class ExplainRequest(BaseModel):
     approval_token: str | None = None
     step: int = 1
     target_agent: str | None = None
+    prompt: str | None = None
 
 
 class ReviewerBody(BaseModel):
@@ -274,6 +276,7 @@ def agent_act(
         model_region,
         agent_policy,
         approval_token=req.approval_token,
+        prompt=req.prompt,
     )
     if not allowed:
         pending_id = None
@@ -296,6 +299,21 @@ def agent_act(
         raise HTTPException(status_code=400, detail="prompt_injection_detected")
     safe_prompt = mask_pii(req.prompt)
     write_audit(request_id, req, "allowed", rule="allowed")
+    tool = agent_policy["tools"].get(req.tool) or {}
+    if tool.get("allows_code_execution"):
+        try:
+            text = run_arithmetic(req.prompt)
+        except SandboxRejected:
+            raise HTTPException(status_code=400, detail="code_execution_denied") from None
+        return {
+            "request_id": request_id,
+            "agent_id": req.agent_id,
+            "tool": req.tool,
+            "decision": "allowed",
+            "response": text,
+            "masked_prompt": safe_prompt,
+            "backend": "sandbox",
+        }
     stub = f"[stub] would call {req.model} for {req.agent_id} via {req.tool}"
     text, backend = _complete(req.model, safe_prompt, stub, request_id, req.caller)
     return {
@@ -479,6 +497,7 @@ def explain_action(req: ExplainRequest, request: Request) -> dict:
         model_region,
         agent_policy,
         approval_token=req.approval_token,
+        prompt=req.prompt,
     )
     model_ok, model_reason = check_model_access(
         req.model, req.environment, req.data_class, registry

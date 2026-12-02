@@ -4,6 +4,7 @@ import yaml
 
 from app.approval import verify_approval_token
 from app.policy import DATA_CLASS_ORDER
+from app.sandbox import accepts
 
 POLICY_PATH = Path(__file__).resolve().parent.parent / "config" / "agent_policy.yaml"
 
@@ -33,6 +34,7 @@ def check_agent_action(
     model_region: str | None,
     policy: dict,
     approval_token: str | None = None,
+    prompt: str | None = None,
 ) -> tuple[bool, str]:
     """Return (allowed, reason). `human_approved` is ignored; a signed token is required."""
     del human_approved  # kept on the HTTP/A2A surface for older clients; not trusted
@@ -49,6 +51,7 @@ def check_agent_action(
         model_region,
         policy,
         approval_token,
+        prompt,
     ):
         if not check["passed"]:
             return False, check["rule"]
@@ -68,6 +71,7 @@ def explain_agent_action(
     model_region: str | None,
     policy: dict,
     approval_token: str | None = None,
+    prompt: str | None = None,
 ) -> list[dict]:
     """Run every agent rule and return pass/fail for the admin playground."""
     checks: list[dict] = []
@@ -138,10 +142,11 @@ def explain_agent_action(
     tool = tools.get(tool_id)
     add("tool_not_registered", tool is not None, "Tool must be registered")
     if tool is not None:
+        code_ok = not tool.get("allows_code_execution") or accepts(prompt or "")
         add(
             "code_execution_denied",
-            not tool.get("allows_code_execution"),
-            "Code-execution tools are denied until a sandbox exists",
+            code_ok,
+            "Code runs only as arithmetic inside the sandbox",
         )
         needs_approval = bool(tool.get("requires_human_approval"))
         token_ok = verify_approval_token(

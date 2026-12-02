@@ -30,6 +30,7 @@ The two shop stories in the README use this path. `cloth-shop-agent` may call `c
 |---|---|
 | `app/main.py` | The FastAPI app. Routes: `/health`, `/v1/chat`, `/v1/agent/act`, `/v1/a2a`, `/v1/admin/*`, and the agent-card URLs. This is the front door. |
 | `app/agent_policy.py` | The agent rules, in a fixed order. Also `explain_agent_action` for the playground checklist. |
+| `app/sandbox.py` | Arithmetic-only runner for `run_code`. Other syntax is rejected. |
 | `app/approval.py` | HMAC approval tokens and the in-memory pending queue. |
 | `app/entra.py` | Optional Entra RS256 check and `Gateway.Caller` / `Gateway.Admin` role map. Off unless tenant and audience are set. |
 | `app/audit_store.py` | Short in-memory audit ring for the console (stdout remains the durable log). |
@@ -61,7 +62,9 @@ Change the YAML to change who is allowed. Change the Python only when the check 
 
 | Path | Purpose |
 |---|---|
-| `tests/test_agent_policy.py` | Each denial reason for a direct agent action, including the spice price check. |
+| `tests/test_agent_policy.py` | Each denial reason for a direct agent action, including the spice price check and the arithmetic sandbox. |
+| `tests/test_sandbox.py` | Arithmetic results, and rejection of imports, calls, and other syntax. |
+| `tests/test_infra_skeleton.py` | Enterprise Terraform keeps private endpoints, Log Analytics, and Defender. The public demo stays public. |
 | `tests/test_a2a.py` | Agent cards, the cloth-shop allow, the spice-invoice deny, and the A2A audit line. |
 | `tests/test_policy.py` | Model allow and deny. |
 | `tests/test_guardrails.py` | Injection detection (patterns + ML), precision/recall, PII masking. |
@@ -107,10 +110,10 @@ Change the YAML to change who is allowed. Change the Python only when the check 
 
 | Path | Purpose |
 |---|---|
-| `infra/azure/main.tf` | A Terraform sketch: a resource group, Log Analytics, and a managed identity. It does not deploy the gateway. |
+| `infra/azure/main.tf` | Enterprise stack: Log Analytics, Key Vault and registry private endpoints, Defender plans off by default. It does not deploy the gateway and CI does not apply it. |
 | `infra/azure/variables.tf` | The names and location that sketch would use. |
 
-ADR 0008 puts the public demo on Azure Container Apps with scale to zero, as ADR 0003 proposed. `infra/azure/main.tf` is the larger enterprise design (Premium registry, Key Vault) and is not applied.
+ADR 0008 puts the public demo on Azure Container Apps with scale to zero, as ADR 0003 proposed. `infra/azure/main.tf` is the larger enterprise design (Premium registry, Key Vault, private endpoints) and is not applied ([ADR 0020](adr/0020-private-enterprise-stack.md)).
 
 ### Admin console (TypeScript)
 

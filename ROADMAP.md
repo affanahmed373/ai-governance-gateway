@@ -33,7 +33,7 @@ Proves: TypeScript (Next.js) in public code, and a human approval step that is e
 - [x] Approval queue: a reviewer approves or rejects a pending high-impact action; approval issues a signed token that `POST /v1/agent/act` verifies.
 - [x] Audit log viewer with filters (caller, agent, rule id, decision), approved-model list, and a playground that runs an action and shows each rule's allow or deny.
 - [x] Vitest unit tests, one Playwright test, and a CI job for type-check, lint and tests.
-- [ ] Deploy to Vercel; API base URL from an environment variable; CORS on the API allows only the Vercel domain ([docs/admin-console.md](docs/admin-console.md)).
+- [x] Deploy to Vercel; API base URL from an environment variable; CORS on the API allows only the Vercel domain ([docs/admin-console.md](docs/admin-console.md)). Live console: https://ai-governance-gateway-psi.vercel.app
 Done when: on the Vercel link, an action is denied, a reviewer approves it in the queue, and the retried action passes.
 
 ## 3. OpenTelemetry audit trail (priority: medium)
@@ -84,3 +84,17 @@ Proves: the `westeurope` label can be a real Azure deployment, without taking th
 - [x] Require `AZURE_OPENAI_REGION` to match the registry region. A mismatch calls neither Azure nor public OpenAI.
 - [x] Leave the Azure variables unset and keep the stub, or use `OPENAI_API_KEY` alone for the shop path.
 Done when: a matching region returns `backend: azure-openai`, and `eastus` is HTTP 502 with no upstream call ([ADR 0018](docs/adr/0018-azure-openai-region-pin.md)).
+
+## 11. Arithmetic sandbox (priority: medium)
+Proves: `run_code` cannot execute arbitrary code, and a safe expression still needs a person.
+- [x] Deny names, calls, strings, and `**`.
+- [x] After a signed approval token, evaluate `(2 + 2) * 3` in-process and skip the model.
+Done when: the HTTP response is `12` with `backend: sandbox`, and `__import__('os')` is still `code_execution_denied` ([ADR 0019](docs/adr/0019-arithmetic-code-sandbox.md)).
+
+## 12. Private enterprise stack (priority: medium)
+Proves: Key Vault and the registry can leave the public internet without taking the demo URL down.
+- [x] Private endpoints and private DNS for Key Vault and the container registry. Public network access off on those two.
+- [x] Keep the 90-day Log Analytics workspace.
+- [x] Defender for Cloud plans for Key Vaults and Container Registry, default off.
+- [x] Leave `infra/azure/demo` on a public ingress.
+Done when: CI reads those resources from the enterprise file and the demo file has no private endpoint ([ADR 0020](docs/adr/0020-private-enterprise-stack.md)).
