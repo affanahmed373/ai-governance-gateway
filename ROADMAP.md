@@ -57,3 +57,16 @@ Proves: JWT validation and role mapping, without breaking the public demo.
 - [x] When tenant id and audience are set, require an RS256 Bearer token on chat, agent, and A2A. Map `Gateway.Caller` and `Gateway.Admin`. Take `caller` from the token.
 - [x] Leave the check off by default so the demo and the console's `X-Admin-Token` keep working.
 Done when: a token's `preferred_username` is the audit caller, a token with no role is HTTP 403, and the suite still passes with the variables unset ([ADR 0014](docs/adr/0014-optional-entra-access-tokens.md)).
+
+## 7. Langfuse and cost (priority: medium)
+Proves: traces and a per-team cost figure beside the compliance log.
+- [x] After a real OpenAI call, total tokens by audit caller and price them at the gpt-4o-mini list price. Expose `GET /v1/admin/costs`.
+- [x] When Langfuse keys are set, post a generation with those totals and no prompt. Leave the JSON audit line and the `policy.decision` span in place.
+Done when: two callers show separate totals, a denied call adds nothing, and the Langfuse body has no prompt text ([ADR 0015](docs/adr/0015-langfuse-beside-audit.md)).
+
+## 8. Red-team list in CI (priority: medium)
+Proves: injection and data-leakage cases fail the build when the gate regresses.
+- [x] Deny every listed injection on `POST /v1/chat` before any model call, and check the same deny on one agent action and one A2A task.
+- [x] Mask email, phone, and IBAN on an allowed chat. Keep those values out of the audit line.
+- [x] Run `tests/test_redteam.py` as its own CI step. One ordinary shop question must still be allowed.
+Done when: CI fails if a listed attack is allowed or if raw personal data reaches the model ([ADR 0016](docs/adr/0016-red-team-cases-in-ci.md)).

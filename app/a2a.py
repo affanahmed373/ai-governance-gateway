@@ -2,6 +2,7 @@ import uuid
 from datetime import UTC, datetime
 
 from app.agent_policy import check_agent_action
+from app.cost import note_model_call
 from app.guardrails import detect_prompt_injection, mask_pii
 from app.model_backend import answer_for
 from app.policy import check_model_access
@@ -243,11 +244,19 @@ def _govern(
         f"[stub] would call {fields['model']} for {caller_agent} "
         f"via {fields['tool']}. {safe_prompt}"
     )
-    text, _backend = answer_for(fields["model"], safe_prompt, registry, stub)
+    result = answer_for(fields["model"], safe_prompt, registry, stub)
+    if result.backend == "openai":
+        note_model_call(
+            request_id=request_id,
+            team=fields["caller"],
+            model=fields["model"],
+            prompt_tokens=result.prompt_tokens,
+            completion_tokens=result.completion_tokens,
+        )
     artifact = {
         "artifactId": str(uuid.uuid4()),
         "name": "result",
-        "parts": [{"text": text}],
+        "parts": [{"text": result.text}],
     }
     return _decision(
         req_id,

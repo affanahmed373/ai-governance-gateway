@@ -17,8 +17,17 @@ def _demo_limits_for_tests(monkeypatch):
         "gateway-entra-tenant-id",
         "gateway-entra-audience",
         "gateway-entra-jwk",
+        "LANGFUSE_PUBLIC_KEY",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_HOST",
+        "langfuse-public-key",
+        "langfuse-secret-key",
+        "langfuse-host",
     ):
         monkeypatch.delenv(name, raising=False)
+    from app.cost import cost_store
+
+    cost_store.clear()
     limiter.reset()
     yield
     limiter.reset()

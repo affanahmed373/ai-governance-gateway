@@ -16,7 +16,7 @@ Either gate produces the same deny: HTTP 400 `prompt_injection_detected`, audit 
 | `GATEWAY_INJECTION_ML` (or `gateway-injection-ml`) | `0` / `false` / `off` disables the ML gate. Default on. |
 | `GATEWAY_INJECTION_ML_THRESHOLD` | Score cut-off (default `0.5`). |
 
-CI reports precision and recall of the ML score on the held-out `eval` split (`test_injection_classifier_precision_recall`). The labelled set is small and demo-grade; raise the bar with more labels before treating it as production red-team coverage.
+CI reports precision and recall of the ML score on the held-out `eval` split (`test_injection_classifier_precision_recall`). The labelled set is small and demo-grade. A separate attack list runs against the HTTP API in CI (`tests/test_redteam.py`, [ADR 0016](adr/0016-red-team-cases-in-ci.md)): listed injections are denied before any model call, and an email, phone, and IBAN in an allowed prompt are masked. That list is not a full red-team engagement.
 
 ## PII masking
 

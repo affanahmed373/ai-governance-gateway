@@ -7,14 +7,14 @@
 - **Model registry**: `config/approved_models.yaml` (in production: a database or registry with an approval workflow).
 - **Agent policy**: `config/agent_policy.yaml`. Approved agents, tools, purposes, peers, and step budget. Rules: [governing-rules.md](governing-rules.md). The same policy governs A2A tasks on `POST /v1/a2a`.
 - **Model backends**: OpenAI chat completions for registry id `gpt-4o-mini-eu` when `OPENAI_API_KEY` is set ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). No key keeps the stub. Azure OpenAI remains the later way to pin `westeurope`. On-prem stays in the registry as `local-llama-onprem`.
-- **Observability**: structured audit logs to Log Analytics; traces and cost to Langfuse.
+- **Observability**: JSON audit log to stdout / Log Analytics; OpenTelemetry `policy.decision` spans; optional Langfuse generations and a per-caller cost total ([ADR 0015](adr/0015-langfuse-beside-audit.md)).
 - **Secrets**: Azure Key Vault, accessed via managed identity.
 
 ## Request flow
 
 1. Caller presents an Entra ID access token when `GATEWAY_ENTRA_TENANT_ID` and `GATEWAY_ENTRA_AUDIENCE` are set. The gateway checks RS256, issuer, audience, and expiry, then sets `caller` from the token and requires app role `Gateway.Caller` or `Gateway.Admin` ([ADR 0014](adr/0014-optional-entra-access-tokens.md)). With those variables unset, the demo keeps the declared `caller` and the shared admin token.
 2. Policy engine checks: model is approved, allowed in this environment, allowed for the data class, and hosted in an allowed region.
-3. Input guardrails: prompt-injection regex heuristics plus a pure-Python TF-IDF classifier ([ADR 0012](adr/0012-ml-prompt-injection-classifier.md), [guardrails.md](guardrails.md)), then PII masking.
+3. Input guardrails: prompt-injection regex heuristics plus a pure-Python TF-IDF classifier ([ADR 0012](adr/0012-ml-prompt-injection-classifier.md), [guardrails.md](guardrails.md)), then PII masking. CI runs a fixed attack list against chat, one agent action, and one A2A task ([ADR 0016](adr/0016-red-team-cases-in-ci.md)).
 4. An allowed request is routed to the backend. For `provider: openai` that is `api.openai.com` with the masked prompt ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). No `OPENAI_API_KEY` keeps the stub.
 5. Output guardrails: PII leakage and policy checks.
 6. Audit record is written (no raw PII; hashes and metadata). The same decision also emits an OpenTelemetry `policy.decision` span ([ADR 0011](adr/0011-opentelemetry-policy-spans.md)).

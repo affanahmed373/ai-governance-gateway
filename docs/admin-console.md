@@ -16,6 +16,7 @@ FastAPI gateway (Azure Container Apps or uvicorn)
    +-- GET  /v1/admin/approvals
    +-- POST /v1/admin/approvals/{id}/approve  -> approval_token
    +-- GET  /v1/admin/audit
+   +-- GET  /v1/admin/costs   token totals by caller after a real model call
    +-- GET  /v1/admin/models
    +-- POST /v1/admin/explain  every rule pass/fail for the playground
 ```
@@ -73,4 +74,4 @@ Until CORS and the admin token match, the browser will show network or 401 error
 
 - Pending approvals and the audit ring live in memory on one replica. Scale-to-zero clears them.
 - There is no Entra login on the console yet; the admin token is the gate. The API can require an Entra Bearer token when `GATEWAY_ENTRA_TENANT_ID` and `GATEWAY_ENTRA_AUDIENCE` are set ([ADR 0014](adr/0014-optional-entra-access-tokens.md)). Leave those unset on the public demo.
-- With no `OPENAI_API_KEY` on the API, chat and playground answers stay stubs. The console proves governance. A key on the gateway makes an allowed `/v1/chat` return the OpenAI text ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)).
+- With no `OPENAI_API_KEY` on the API, chat and playground answers stay stubs. The console proves governance. A key on the gateway makes an allowed `/v1/chat` return the OpenAI text ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). Those calls add a row to `GET /v1/admin/costs`. The console has no cost page yet.

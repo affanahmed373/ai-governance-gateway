@@ -20,6 +20,7 @@ from app.a2a import (
 from app.agent_policy import check_agent_action, explain_agent_action, load_agent_policy
 from app.approval import admin_token, pending_approvals
 from app.audit_store import audit_store
+from app.cost import cost_store, note_model_call
 from app.demo_examples import A2A_OPENAPI_EXAMPLES, AGENT_ACT_OPENAPI_EXAMPLES
 from app.entra import caller_from_request, require_admin_role
 from app.guardrails import detect_prompt_injection, mask_pii
@@ -238,7 +239,7 @@ def chat(req: ChatRequest, request: Request) -> dict:
         raise HTTPException(status_code=400, detail="prompt_injection_detected")
     safe_prompt = mask_pii(req.prompt)
     write_audit(request_id, req, "allowed")
-    text, backend = _complete(req.model, safe_prompt, f"[stub] would call {req.model}")
+    text, backend = _complete(req.model, safe_prompt, f"[stub] would call {req.model}", request_id, req.caller)
     return {
         "request_id": request_id,
         "response": text,
@@ -296,7 +297,7 @@ def agent_act(
     safe_prompt = mask_pii(req.prompt)
     write_audit(request_id, req, "allowed", rule="allowed")
     stub = f"[stub] would call {req.model} for {req.agent_id} via {req.tool}"
-    text, backend = _complete(req.model, safe_prompt, stub)
+    text, backend = _complete(req.model, safe_prompt, stub, request_id, req.caller)
     return {
         "request_id": request_id,
         "agent_id": req.agent_id,
@@ -308,11 +309,26 @@ def agent_act(
     }
 
 
-def _complete(model_id: str, masked_prompt: str, stub: str) -> tuple[str, str]:
+def _complete(
+    model_id: str,
+    masked_prompt: str,
+    stub: str,
+    request_id: str,
+    team: str,
+) -> tuple[str, str]:
     try:
-        return answer_for(model_id, masked_prompt, registry, stub)
+        result = answer_for(model_id, masked_prompt, registry, stub)
     except ModelBackendError:
         raise HTTPException(status_code=502, detail="model_backend_error") from None
+    if result.backend == "openai":
+        note_model_call(
+            request_id=request_id,
+            team=team,
+            model=model_id,
+            prompt_tokens=result.prompt_tokens,
+            completion_tokens=result.completion_tokens,
+        )
+    return result.text, result.backend
 
 
 @app.get("/.well-known/agent-card.json")
@@ -421,6 +437,11 @@ def list_audit(
             limit=limit,
         )
     }
+
+
+@app.get("/v1/admin/costs", dependencies=[Depends(require_admin)])
+def list_costs() -> dict:
+    return {"currency": "USD", "price": "gpt-4o-mini list price", "items": cost_store.report()}
 
 
 @app.get("/v1/admin/models", dependencies=[Depends(require_admin)])

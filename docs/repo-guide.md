@@ -38,6 +38,8 @@ The two shop stories in the README use this path. `cloth-shop-agent` may call `c
 | `docs/adr/0011-opentelemetry-policy-spans.md` | Why spans sit beside the audit log, not instead of it. |
 | `app/policy.py` | The model allow-list. Unknown or unapproved models are denied. |
 | `app/model_backend.py` | OpenAI call after an allow. No key returns the stub. Denies never get here. |
+| `app/cost.py` | Token totals by caller after a real OpenAI call. `GET /v1/admin/costs`. |
+| `app/langfuse.py` | Posts those totals when Langfuse keys are set. Omits the prompt. |
 | `app/guardrails.py` | Prompt-injection patterns (OR ML) and PII masking. |
 | `app/injection_classifier.py` | Pure-Python TF-IDF + logistic regression fitted from labelled YAML. |
 | `docs/guardrails.md` | How the injection gates and env knobs work. |
@@ -63,6 +65,7 @@ Change the YAML to change who is allowed. Change the Python only when the check 
 | `tests/test_a2a.py` | Agent cards, the cloth-shop allow, the spice-invoice deny, and the A2A audit line. |
 | `tests/test_policy.py` | Model allow and deny. |
 | `tests/test_guardrails.py` | Injection detection (patterns + ML), precision/recall, PII masking. |
+| `tests/test_redteam.py` | Fixed CI attack list: listed injections never reach the model, and email, phone, and IBAN are masked. |
 | `tests/test_audit.py` | A denied chat is logged without the raw prompt. |
 | `tests/test_approval.py` | Deny → enqueue → approve token → retry allow; admin auth. |
 | `.github/workflows/ci.yml` | Python: ruff + pytest. Web: typecheck, Vitest, Playwright. Image publish on `main`. |
