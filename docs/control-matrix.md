@@ -5,7 +5,7 @@ Maps requirements to technical controls, tests and evidence. Status values: Plan
 | ID | Requirement (source) | Control | Test | Evidence | Status |
 |---|---|---|---|---|---|
 | C-01 | Lawful, minimised processing (GDPR Art. 5, 25) | PII masking before model call; data-class check | `test_pii_masking`, `test_chat_sends_masked_prompt_to_openai` | Audit logs, policy config | Partial |
-| C-02 | Security of processing (GDPR Art. 32) | Entra ID auth, Key Vault, private endpoints, TLS | Infra review, IaC plan | Terraform plan, access logs | Planned |
+| C-02 | Security of processing (GDPR Art. 32) | Optional Entra RS256 access-token check and app-role map; Key Vault and private endpoints still planned | `test_missing_bearer_is_401`, `test_token_caller_replaces_anonymous_body`, `test_admin_role_opens_admin_routes_without_shared_token` | `app/entra.py`, audit caller | Partial |
 | C-03 | Records of processing / accountability (GDPR Art. 5(2), 30) | Structured audit log per request; raw prompt is not stored | `test_agent_audit_metadata_only`, `test_a2a_audit_records_caller_and_target`, `test_cloth_shop_chat_audit_log` | Audit logs | Partial |
 | C-04 | Human oversight (EU AI Act Art. 14) | High-impact tools require a signed `approval_token` from the admin queue | `test_human_approval_required`, `test_high_impact_deny_enqueues_and_token_allows_retry` | Audit logs, admin console | Implemented |
 | C-05 | Logging and traceability (EU AI Act Art. 12) | Request IDs, model, agent, tool, purpose, and policy decision logged to stdout; each decision also emits an OpenTelemetry `policy.decision` span with `governance.rule` | `test_agent_audit_metadata_only`, `test_a2a_audit_records_caller_and_target`, `test_cloth_shop_chat_audit_log`, `test_audit_lines_reach_stdout`, `test_policy_decision_emits_span_with_rule_id` | Log Analytics, OTel console/OTLP | Partial |
@@ -25,7 +25,7 @@ Maps requirements to technical controls, tests and evidence. Status values: Plan
 | C-19 | Transparency (EU AI Act Art. 13, 50) | Response names `agent_id` and `decision` | `test_allowed_agent_action_http` | API response | Partial |
 | C-20 | Agent goal hijack (OWASP ASI01, 2026) | Prompt-injection check (regex + ML) on agent actions | `test_agent_prompt_injection_http`, `test_a2a_prompt_injection_rejects_task`, `test_ml_catches_paraphrase_patterns_miss` | CI reports, [docs/guardrails.md](guardrails.md) | Partial |
 | C-21 | Tool misuse (OWASP ASI02, 2026) | Tool must be on the agent allow-list | `test_tool_not_allowed` | `config/agent_policy.yaml` | Implemented |
-| C-22 | Identity and privilege abuse (OWASP ASI03, 2026) | Anonymous caller denied | `test_caller_required` | Audit logs | Partial |
+| C-22 | Identity and privilege abuse (OWASP ASI03, 2026) | Anonymous caller denied; when Entra is on the audit caller is the token identity | `test_caller_required`, `test_token_caller_replaces_anonymous_body` | Audit logs | Partial |
 | C-23 | Agentic supply chain (OWASP ASI04, 2026) | Agent and tool must be registered; agent must be approved | `test_unapproved_agent_blocked` | `config/agent_policy.yaml` | Implemented |
 | C-24 | Unexpected code execution (OWASP ASI05, 2026) | Code-execution tools denied | `test_code_execution_denied` | `config/agent_policy.yaml` | Implemented |
 | C-25 | Memory and context poisoning (OWASP ASI06, 2026) | Memory writes need approval; raw prompt is not logged | `test_human_approval_required`, `test_agent_audit_metadata_only` | Audit logs | Partial |

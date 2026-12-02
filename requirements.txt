@@ -5,6 +5,7 @@ pyyaml>=6.0
 opentelemetry-api>=1.27
 opentelemetry-sdk>=1.27
 opentelemetry-exporter-otlp-proto-http>=1.27
+rsa>=4.9
 pytest>=8.0
 httpx>=0.27
 ruff>=0.4

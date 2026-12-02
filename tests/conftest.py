@@ -10,6 +10,15 @@ def _demo_limits_for_tests(monkeypatch):
     monkeypatch.setenv("GATEWAY_MAX_PROMPT_CHARS", "4000")
     monkeypatch.setenv("OTEL_CONSOLE_EXPORTER", "0")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    for name in (
+        "GATEWAY_ENTRA_TENANT_ID",
+        "GATEWAY_ENTRA_AUDIENCE",
+        "GATEWAY_ENTRA_JWK",
+        "gateway-entra-tenant-id",
+        "gateway-entra-audience",
+        "gateway-entra-jwk",
+    ):
+        monkeypatch.delenv(name, raising=False)
     limiter.reset()
     yield
     limiter.reset()

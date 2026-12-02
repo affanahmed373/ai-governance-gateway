@@ -10,7 +10,7 @@ A spice price check arrives at `POST /v1/agent/act`. A cloth-shop agent asking t
 
 | Step | What happens | Where |
 |---|---|---|
-| 1 | The HTTP route reads the body and writes the audit line | `app/main.py` |
+| 1 | If Entra is configured, require a Bearer token and take `caller` from it. Then read the body and write the audit line | `app/entra.py`, `app/main.py` |
 | 2 | A2A only: turn the agent card or the `SendMessage` task into those same fields | `app/a2a.py` |
 | 3 | Is this agent allowed to use this tool, for this purpose, in this region, with this data? | `app/agent_policy.py` reads `config/agent_policy.yaml` |
 | 4 | Is this model approved for this environment and data class? | `app/policy.py` reads `config/approved_models.yaml` |
@@ -31,6 +31,7 @@ The two shop stories in the README use this path. `cloth-shop-agent` may call `c
 | `app/main.py` | The FastAPI app. Routes: `/health`, `/v1/chat`, `/v1/agent/act`, `/v1/a2a`, `/v1/admin/*`, and the agent-card URLs. This is the front door. |
 | `app/agent_policy.py` | The agent rules, in a fixed order. Also `explain_agent_action` for the playground checklist. |
 | `app/approval.py` | HMAC approval tokens and the in-memory pending queue. |
+| `app/entra.py` | Optional Entra RS256 check and `Gateway.Caller` / `Gateway.Admin` role map. Off unless tenant and audience are set. |
 | `app/audit_store.py` | Short in-memory audit ring for the console (stdout remains the durable log). |
 | `app/telemetry.py` | OpenTelemetry setup; `policy.decision` spans with `governance.rule`. |
 | `docs/opentelemetry.md` | How spans relate to the JSON audit line. |

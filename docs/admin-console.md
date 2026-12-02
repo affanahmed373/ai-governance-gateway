@@ -72,5 +72,5 @@ Until CORS and the admin token match, the browser will show network or 401 error
 ## What is intentionally thin
 
 - Pending approvals and the audit ring live in memory on one replica. Scale-to-zero clears them.
-- There is no Entra login on the console yet; the admin token is the gate.
+- There is no Entra login on the console yet; the admin token is the gate. The API can require an Entra Bearer token when `GATEWAY_ENTRA_TENANT_ID` and `GATEWAY_ENTRA_AUDIENCE` are set ([ADR 0014](adr/0014-optional-entra-access-tokens.md)). Leave those unset on the public demo.
 - With no `OPENAI_API_KEY` on the API, chat and playground answers stay stubs. The console proves governance. A key on the gateway makes an allowed `/v1/chat` return the OpenAI text ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)).

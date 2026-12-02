@@ -51,3 +51,9 @@ Done when: a paraphrase the regex misses is denied, and CI asserts precision and
 Proves: the cloth shop can get a model answer through the same policy pipeline.
 - [x] After an allow, call OpenAI `gpt-4o-mini` for registry id `gpt-4o-mini-eu` when `OPENAI_API_KEY` is set. Send the masked prompt. Keep the stub when the key is absent.
 Done when: an allowed chat returns the model text, a deny never calls OpenAI, and CI passes with no key ([ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md)).
+
+## 6. Entra ID on the API (priority: high)
+Proves: JWT validation and role mapping, without breaking the public demo.
+- [x] When tenant id and audience are set, require an RS256 Bearer token on chat, agent, and A2A. Map `Gateway.Caller` and `Gateway.Admin`. Take `caller` from the token.
+- [x] Leave the check off by default so the demo and the console's `X-Admin-Token` keep working.
+Done when: a token's `preferred_username` is the audit caller, a token with no role is HTTP 403, and the suite still passes with the variables unset ([ADR 0014](docs/adr/0014-optional-entra-access-tokens.md)).

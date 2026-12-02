@@ -12,7 +12,7 @@
 
 ## Request flow
 
-1. Caller presents an Entra ID token. Gateway extracts identity, team and environment.
+1. Caller presents an Entra ID access token when `GATEWAY_ENTRA_TENANT_ID` and `GATEWAY_ENTRA_AUDIENCE` are set. The gateway checks RS256, issuer, audience, and expiry, then sets `caller` from the token and requires app role `Gateway.Caller` or `Gateway.Admin` ([ADR 0014](adr/0014-optional-entra-access-tokens.md)). With those variables unset, the demo keeps the declared `caller` and the shared admin token.
 2. Policy engine checks: model is approved, allowed in this environment, allowed for the data class, and hosted in an allowed region.
 3. Input guardrails: prompt-injection regex heuristics plus a pure-Python TF-IDF classifier ([ADR 0012](adr/0012-ml-prompt-injection-classifier.md), [guardrails.md](guardrails.md)), then PII masking.
 4. An allowed request is routed to the backend. For `provider: openai` that is `api.openai.com` with the masked prompt ([ADR 0013](adr/0013-openai-behind-allowed-chat.md)). No `OPENAI_API_KEY` keeps the stub.

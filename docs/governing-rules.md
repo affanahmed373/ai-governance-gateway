@@ -41,7 +41,7 @@ Source: [OWASP Top 10 for Agentic Applications for 2026](https://genai.owasp.org
 |---|---|---|---|
 | ASI01 | Agent goal hijack | Same prompt-injection gates as the chat path (regex + ML; [docs/guardrails.md](guardrails.md)) | HTTP 400 `prompt_injection_detected` |
 | ASI02 | Tool misuse | The tool must be on that agent's allow-list | `tool_not_allowed` |
-| ASI03 | Identity and privilege abuse | `caller` must be present and must not be `anonymous` | `caller_required` |
+| ASI03 | Identity and privilege abuse | `caller` must be present and must not be `anonymous`. When Entra is on, that name comes from the access token, not the JSON body | `caller_required`; HTTP 401 `entra_token_required` / `entra_token_invalid`; HTTP 403 `role_not_allowed` |
 | ASI04 | Agentic supply chain | Agent and tool must be registered. Agent `status` must be `approved` | `agent_not_registered`, `agent_not_approved`, `tool_not_registered` |
 | ASI05 | Unexpected code execution | A tool with `allows_code_execution` is denied even if it is on the allow-list. There is no sandbox here | `code_execution_denied` |
 | ASI06 | Memory and context poisoning | `write_memory` requires human approval. Raw prompt text is not written to the audit log | `human_approval_required` |
@@ -51,6 +51,8 @@ Source: [OWASP Top 10 for Agentic Applications for 2026](https://genai.owasp.org
 | ASI10 | Rogue agents | An agent whose status is not `approved` cannot act | `agent_not_approved` |
 
 ## Check order
+
+When `GATEWAY_ENTRA_TENANT_ID` and `GATEWAY_ENTRA_AUDIENCE` are set, the gateway checks the Bearer token before the list below ([ADR 0014](adr/0014-optional-entra-access-tokens.md)). A missing token is HTTP 401 `entra_token_required`. A bad token is HTTP 401 `entra_token_invalid`. A token without `Gateway.Caller` or `Gateway.Admin` is HTTP 403 `role_not_allowed`. The audit caller is the token identity. With those variables unset, the declared `caller` is used and this list is unchanged.
 
 1. Agent is registered and approved, and the environment is allowed.
 2. Purpose is not prohibited, then it is on the agent allow-list.

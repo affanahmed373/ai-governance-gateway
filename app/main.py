@@ -21,6 +21,7 @@ from app.agent_policy import check_agent_action, explain_agent_action, load_agen
 from app.approval import admin_token, pending_approvals
 from app.audit_store import audit_store
 from app.demo_examples import A2A_OPENAPI_EXAMPLES, AGENT_ACT_OPENAPI_EXAMPLES
+from app.entra import caller_from_request, require_admin_role
 from app.guardrails import detect_prompt_injection, mask_pii
 from app.model_backend import ModelBackendError, answer_for
 from app.policy import check_model_access, load_registry
@@ -82,7 +83,7 @@ class ChatRequest(BaseModel):
     prompt: str
     environment: str = "dev"
     data_class: str = "internal"
-    caller: str = "anonymous"  # TODO: derive from validated Entra ID token
+    caller: str = "anonymous"
 
     @field_validator("prompt")
     @classmethod
@@ -99,7 +100,7 @@ class AgentActionRequest(BaseModel):
     lawful_basis: str | None = None
     environment: str = "dev"
     data_class: str = "internal"
-    caller: str = "anonymous"  # TODO: derive from validated Entra ID token
+    caller: str = "anonymous"
     human_approved: bool = False  # ignored; kept for older clients
     approval_token: str | None = None
     step: int = 1
@@ -129,9 +130,32 @@ class ReviewerBody(BaseModel):
     reviewer: str = "console-reviewer"
 
 
-def require_admin(x_admin_token: Annotated[str | None, Header()] = None) -> None:
+def require_admin(
+    request: Request,
+    x_admin_token: Annotated[str | None, Header()] = None,
+) -> None:
+    if require_admin_role(request):
+        return
     if not x_admin_token or not hmac_compare(x_admin_token, admin_token()):
         raise HTTPException(status_code=401, detail="admin_token_required")
+
+
+def _use_token_caller(request: Request, req: ChatRequest | AgentActionRequest | ExplainRequest) -> None:
+    identity = caller_from_request(request)
+    if identity is not None:
+        req.caller = identity
+
+
+def _bind_a2a_caller(request: Request, body: object) -> None:
+    identity = caller_from_request(request)
+    if identity is None or not isinstance(body, dict):
+        return
+    params = body.get("params")
+    if not isinstance(params, dict):
+        return
+    metadata = params.get("metadata")
+    if isinstance(metadata, dict):
+        metadata["caller"] = identity
 
 
 def hmac_compare(left: str, right: str) -> bool:
@@ -202,7 +226,8 @@ def health() -> dict:
 
 
 @app.post("/v1/chat")
-def chat(req: ChatRequest) -> dict:
+def chat(req: ChatRequest, request: Request) -> dict:
+    _use_token_caller(request, req)
     request_id = str(uuid.uuid4())
     allowed, reason = check_model_access(req.model, req.environment, req.data_class, registry)
     if not allowed:
@@ -228,7 +253,9 @@ def agent_act(
         AgentActionRequest,
         Body(openapi_examples=AGENT_ACT_OPENAPI_EXAMPLES),
     ],
+    request: Request,
 ) -> dict:
+    _use_token_caller(request, req)
     request_id = str(uuid.uuid4())
     model = registry.get(req.model)
     model_region = model.get("region") if model else None
@@ -321,6 +348,7 @@ async def a2a(request: Request) -> JSONResponse:
     except json.JSONDecodeError:
         outcome = invalid_json_response()
     else:
+        _bind_a2a_caller(request, body)
         try:
             outcome = handle_a2a_request(body, agent_policy, registry)
         except ModelBackendError:
@@ -413,7 +441,8 @@ def list_models() -> dict:
 
 
 @app.post("/v1/admin/explain", dependencies=[Depends(require_admin)])
-def explain_action(req: ExplainRequest) -> dict:
+def explain_action(req: ExplainRequest, request: Request) -> dict:
+    _use_token_caller(request, req)
     model = registry.get(req.model)
     model_region = model.get("region") if model else None
     checks = explain_agent_action(

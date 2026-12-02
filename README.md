@@ -6,7 +6,7 @@ One controlled entry point for LLM and agent access. Every call is checked again
 
 > Status: working skeleton. Policy, guardrails (regex + pure-Python TF-IDF injection classifier), A2A, signed approvals, and OpenTelemetry `policy.decision` spans run in this process. An allowed `POST /v1/chat` calls OpenAI `gpt-4o-mini` when `OPENAI_API_KEY` is set; otherwise the answer is still a stub ([ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md)). The TypeScript admin console lives in `web/` ([docs/admin-console.md](docs/admin-console.md)).
 
-History: [CHANGELOG.md](CHANGELOG.md). Latest addition: OpenAI `gpt-4o-mini` behind an allowed chat when `OPENAI_API_KEY` is set ([ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md)).
+History: [CHANGELOG.md](CHANGELOG.md). Latest addition: optional Entra access tokens ([ADR 0014](docs/adr/0014-optional-entra-access-tokens.md)).
 
 ## Try it
 
@@ -215,7 +215,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/azure-mapping.md](doc
 - [x] Next.js (TypeScript) admin console in `web/`: approval queue with verified tokens, audit viewer, playground (Vercel deploy still open; see [docs/admin-console.md](docs/admin-console.md))
 - [ ] Real Azure OpenAI client behind the router (region-pinned `westeurope`; the live shop path is OpenAI, [ADR 0013](docs/adr/0013-openai-behind-allowed-chat.md))
 - [x] OpenAI `gpt-4o-mini` behind an allowed `POST /v1/chat` when `OPENAI_API_KEY` is set; stub when it is not
-- [ ] Entra ID token validation (JWT) and role mapping
+- [x] Entra ID access-token check (RS256) and app roles `Gateway.Caller` / `Gateway.Admin`, off unless tenant and audience are set ([ADR 0014](docs/adr/0014-optional-entra-access-tokens.md))
 - [x] OpenTelemetry `policy.decision` spans with rule id (JSON audit kept; [docs/opentelemetry.md](docs/opentelemetry.md))
 - [ ] Langfuse tracing and per-team cost reports
 - [x] ML prompt-injection classifier beside pattern rules, with precision/recall on a labelled set ([docs/guardrails.md](docs/guardrails.md))
